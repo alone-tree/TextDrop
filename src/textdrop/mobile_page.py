@@ -405,14 +405,19 @@ def render_mobile_page(language: str) -> str:
           body: JSON.stringify({{ text, apply_auto_enter: applyAutoEnter }}),
         }});
 
+        const data = await response.json().catch(() => ({{ error: "" }}));
         if (response.ok) {{
-          input.value = "";
+          if (input.value === text) input.value = "";
           setConnected(true);
+          if (data.warning === "clipboard_restore_failed") showToast(labels.clipboard_restore_failed);
           return;
         }}
-
+        if (data.error === "clipboard_unavailable") {{
+          setConnected(true);
+          showToast(labels.clipboard_unavailable);
+          return;
+        }}
         setConnected(false);
-        const data = await response.json().catch(() => ({{ error: "" }}));
         if (data.error === "token_invalid") {{
           showToast(labels.token_invalid);
         }} else if (data.error === "too_large") {{

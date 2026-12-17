@@ -15,7 +15,6 @@ dependencies = [
     "qrcode",
     "pillow",
     "psutil",
-    "pyperclip",
     "pyautogui",
     "cryptography",
     "pyinstaller",

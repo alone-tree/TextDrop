@@ -13,14 +13,23 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import threading
+
 import pyautogui
-import pyperclip
+
+from .clipboard import ClipboardUnavailable, temporary_clipboard_text
+
+
+_paste_lock = threading.Lock()
 
 
 def paste_text(text: str, auto_enter: str = "") -> None:
-    pyperclip.copy(text)
-    pyautogui.PAUSE = 0.02
-    pyautogui.hotkey("ctrl", "v")
-    if auto_enter:
-        pyautogui.hotkey(*auto_enter.split("+"))
+    with _paste_lock:
+        with temporary_clipboard_text(text) as still_current:
+            pyautogui.PAUSE = 0.02
+            if not still_current():
+                raise ClipboardUnavailable("The clipboard changed before paste.")
+            pyautogui.hotkey("ctrl", "v")
+            if auto_enter:
+                pyautogui.hotkey(*auto_enter.split("+"))
 

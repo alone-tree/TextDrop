@@ -26,6 +26,7 @@ import uvicorn
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from .clipboard import ClipboardRestoreError, ClipboardUnavailable
 from .constants import MAX_TEXT_BYTES
 from .mobile_page import render_mobile_page
 
@@ -78,6 +79,10 @@ def create_app(state: ServerState) -> FastAPI:
         try:
             auto_enter = state.get_auto_enter() if apply_auto_enter else ""
             await asyncio.to_thread(state.paste_text, text, auto_enter)
+        except ClipboardUnavailable:
+            return JSONResponse({"ok": False, "error": "clipboard_unavailable"}, status_code=409)
+        except ClipboardRestoreError:
+            return JSONResponse({"ok": True, "warning": "clipboard_restore_failed"})
         except Exception:
             return JSONResponse({"ok": False, "error": "paste_failed"}, status_code=500)
 
